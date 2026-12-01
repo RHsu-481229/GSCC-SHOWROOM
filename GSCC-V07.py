@@ -419,7 +419,7 @@ if st.session_state["current_page"] == "HOME":
                                 st.session_state["focused_style_no"] = s_no
                                 st.rerun()
                         with col_chk:
-                            grid_checkbox = st.checkbox("", value=is_this_in_cart, key=f"g_chk_{s_no}", label_visibility="collapsed")
+                            grid_checkbox = st.checkbox("Select", value=is_this_in_cart, key=f"g_chk_{s_no}", label_visibility="collapsed")
                             if grid_checkbox and not is_this_in_cart:
                                 st.session_state["selected_shoes_cart"].append(s_no)
                                 st.session_state["focused_style_no"] = s_no
@@ -434,32 +434,85 @@ if st.session_state["current_page"] == "HOME":
 # ----------------------------------------------------
 elif st.session_state["current_page"] == "ABOUT":
     st.markdown("### 🏛️ About Our Enterprise")
-    raw_ab = get_master_config("about_us")
-    clean_ab = str(raw_ab[0] if isinstance(raw_ab, tuple) else raw_ab).replace("\\\\n", "\n").replace("\\n", "\n").strip()
-    st.markdown(f"""
-        <div style="background:#1A1A1A; border:1px solid #D4AF37; border-radius:8px; padding:24px; color:#F5F5F5; font-size:15px; line-height:1.8; white-space:pre-wrap;">{clean_ab}</div>
-    """, unsafe_allow_html=True)
-    # 🏭 工廠實景照片牆
-    conn_ph = sqlite3.connect(MASTER_DB)
+    conn_ab = sqlite3.connect(MASTER_DB)
     try:
-        rows_ph = conn_ph.execute("SELECT img_blob FROM about_photos").fetchall()
+        rows_ph = conn_ab.execute("SELECT img_blob FROM about_photos ORDER BY id ASC").fetchall()
     except Exception:
         rows_ph = []
-    conn_ph.close()
+    conn_ab.close()
 
-    if rows_ph:
-        st.markdown("<br>", unsafe_allow_html=True)
-        st.markdown("### 🏭 Factory & SATRA Laboratory Gallery")
-        for i in range(0, len(rows_ph), 3):
-            cols_ph = st.columns(3)
-            for idx, r_ph in enumerate(rows_ph[i: i + 3]):
-                b64_ph = base64.b64encode(bytes(r_ph[0])).decode()
-                with cols_ph[idx]:
+    def render_photo_card(idx, caption=""):
+        if idx < len(rows_ph) and rows_ph[idx][0]:
+            b64 = base64.b64encode(bytes(rows_ph[idx][0])).decode()
+            cap_html = f'<div style="color:#D4AF37; font-size:12px; text-align:center; margin-top:6px; font-weight:bold;">{caption}</div>' if caption else ''
+            st.markdown(f"""
+                <div style="background:#1A1A1A; border:1px solid #D4AF37; border-radius:8px; padding:8px; margin:12px 0; max-width:680px;">
+                    <img src="data:image/jpeg;base64,{b64}" style="width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:4px; display:block;">
+                    {cap_html}
+                </div>
+            """, unsafe_allow_html=True)
+
+    # 1. 頂部企業標題與大廳照片 (PDF Page 1)
+    st.markdown("""
+        <div style="background:#1A1A1A; border-left:4px solid #D4AF37; border-radius:6px; padding:18px 22px; margin-bottom:10px;">
+            <h3 style="color:#D4AF37; margin:0 0 6px 0;">DONGGUAN GLOBAL SHOE CONCEPTS CO., LTD. (GSC)</h3>
+            <div style="color:#FFFFFF; font-size:16px; font-weight:bold; margin-bottom:6px;">東莞市新瑋澤鞋業設計有限公司</div>
+            <div style="color:#CCCCCC; font-size:13px;">📍 NO.9 QIGU WEST STREET, CHENWE VILLAGE, HOUJIE TOWN, DONGGUAN CITY, GUANGDONG PROVINCE, CHINA</div>
+        </div>
+    """, unsafe_allow_html=True)
+    render_photo_card(0, "GSC Corporate Reception & Headquarters | 公司接待大廳")
+
+    # 2. 公司背景與經營團隊 (PDF Page 2-3)
+    st.markdown("""
+        <div style="background:#1A1A1A; border:1px solid #333; border-radius:8px; padding:22px; color:#F5F5F5; font-size:15px; line-height:1.8; margin:14px 0;">
+            <h4 style="color:#D4AF37; margin-top:0;">🏢 Company Background | 公司背景</h4>
+            <p><b>東莞市新瑋澤鞋業設計有限公司（GSC）成立於 2012 年，專注於高品質女鞋的開發與製造。</b><br>
+            Dongguan Global Shoe Concepts Co., Ltd. (GSC) was established in 2012 and specializes in the development and manufacturing of high-quality women's footwear.</p>
+            <p>• <b>合作國際品牌：</b>與 <b>United Nude、All Black</b> 及本地手工鞋品牌 <b>DOYS、HENG SHU</b> 保持直接合作，產品銷售至美國、日本、台灣及中國市場。<br>
+            • <b>樣品開發中心：</b>設有完善的樣品開發中心，可依客戶需求快速開發與提供新款樣品，並建立完整的產品開發、品質管理與生產追蹤系統。</p>
+            <hr style="border-color:#333;">
+            <h4 style="color:#D4AF37;">👥 Leadership Team | 經營團隊</h4>
+            <p>• <b>彭先生（David Peng）</b> — 1993 年至 2001 年擔任 <i>British Shoe Corp.</i> 品質保證暨供應鏈管理總監。專長：品質管理、製鞋技術開發、供應鏈管理。<br>
+            • <b>高先生（Sailor Kao）</b> — 副總經理（Vice President，2012 年至今）。專長：品質管理、製鞋技術開發、供應鏈管理、生產線建置、樣品開發。</p>
+        </div>
+    """, unsafe_allow_html=True)
+
+    # 3. 品質保證與 SATRA 實驗室實景 (PDF Page 4)
+    st.markdown("""
+        <div style="background:#1A1A1A; border:1px solid #333; border-radius:8px; padding:22px; color:#F5F5F5; font-size:15px; line-height:1.8; margin:14px 0;">
+            <h4 style="color:#D4AF37; margin-top:0;">🔬 Quality Assurance & SATRA Standards | 品質保證</h4>
+            <p>設有專業實驗室，測試程序依據 <b>SATRA 國際標準與測試原則</b>執行，對每張訂單的大貨材料進行日常測試與檢驗，確保所有材料符合規定標準後方可投入生產。</p>
+        </div>
+    """, unsafe_allow_html=True)
+    render_photo_card(1, "In-House SATRA Testing Laboratory | SATRA 國際標準專業測試實驗室")
+
+    # 4. 整鞋穿測、無釘政策與合作願景 + 樣品室實景 (PDF Page 5-6)
+    st.markdown("""
+        <div style="background:#1A1A1A; border:1px solid #333; border-radius:8px; padding:22px; color:#F5F5F5; font-size:15px; line-height:1.8; margin:14px 0;">
+            <p>• <b>整鞋穿測與極低退貨率：</b>針對新結構及新款式進行整鞋穿測模擬，目前所有品牌產品市場退貨率 <b>低於 0.6%</b>。<br>
+            • <b>塑膠量產楦與無釘政策：</b>所有量產品均採用塑膠量產楦維持尺寸一致性，並全面推行 <b>「無釘生產政策（Tack-Free Policy）」</b>。</p>
+            <hr style="border-color:#333;">
+            <h4 style="color:#D4AF37;">🤝 Growing Together with Our Customers | 與客戶攜手成長</h4>
+            <p>作為專業女鞋製造夥伴，我們提供從開發、技術支援、品質管理到量產交付的一站式解決方案，期待與全球合作夥伴建立長期、穩定且互利共贏的合作關係。</p>
+        </div>
+    """, unsafe_allow_html=True)
+    render_photo_card(2, "Sample Showroom & Client Consultation Room | 樣品展示與客戶洽談中心")
+
+    # 5. 生產車間與自動化設備實景 (PDF Page 7-9)
+    if len(rows_ph) > 3:
+        st.markdown("<h4 style='color:#D4AF37; margin-top:18px;'>🏭 Modern Manufacturing Lines & Automated Equipment | 現代化生產線與自動化設備</h4>", unsafe_allow_html=True)
+        workshop_photos = rows_ph[3:]
+        for i in range(0, len(workshop_photos), 3):
+            cols_w = st.columns(3)
+            for idx, r_w in enumerate(workshop_photos[i: i + 3]):
+                b64_w = base64.b64encode(bytes(r_w[0])).decode()
+                with cols_w[idx]:
                     st.markdown(f"""
                         <div style="background:#1A1A1A; border:1px solid #D4AF37; border-radius:6px; padding:6px; margin-bottom:12px;">
-                            <img src="data:image/jpeg;base64,{b64_ph}" style="width:100%; height:auto; aspect-ratio: 4 / 3; object-fit:cover; border-radius:4px; display:block;">
+                            <img src="data:image/jpeg;base64,{b64_w}" style="width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:4px; display:block;">
                         </div>
                     """, unsafe_allow_html=True)
+
 
 elif st.session_state["current_page"] == "CONTACT":
     st.markdown("### 📞 Global Contact Channels")
